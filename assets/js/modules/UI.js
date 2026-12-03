@@ -7,8 +7,6 @@ const CATALOG_WATER_INTERVALS = new Map(
   PLANT_CATALOG.map((plant) => [plant.id, { low: 14, moderate: 7, frequent: 3 }[plant.waterCategory]])
 );
 let wateringNotificationInProgress = false;
-let openPlantEditor;
-let editingPlant = null;
 
 export function setupNavigation() {
   const navBtns = document.querySelectorAll('.app-nav .nav-btn');
@@ -110,8 +108,8 @@ function createPlantCareInformation(plant) {
   [
     ['Rega', [plant.wateringAdvice, wateringSchedule].filter(Boolean).join(' ') || plant.water || 'Orientação não indicada.'],
     ['Luminosidade', plant.light || 'Não indicada.'],
-    ['Solo / substrato', plant.soil || 'Não indicado. Edita a planta para acrescentar esta informação.'],
-    ['Outros cuidados', plant.care || 'Não indicados. Edita a planta para acrescentar notas.'],
+    ['Solo / substrato', plant.soil || 'Não indicado.'],
+    ['Outros cuidados', plant.care || 'Não indicados.'],
     ['Animais de companhia', plant.petNote || 'Sem informação registada.']
   ].forEach(([label, value]) => {
     const term = document.createElement('dt');
@@ -218,12 +216,28 @@ function createCareRoutines(plant, card) {
   form.className = 'routine-form';
   const nameLabel = document.createElement('label');
   nameLabel.textContent = 'Cuidado';
-  const nameInput = document.createElement('input');
-  nameInput.type = 'text';
-  nameInput.required = true;
-  nameInput.maxLength = 80;
-  nameInput.placeholder = 'Ex.: Regar, adubar, podar';
-  nameLabel.append(nameInput);
+  const careSelect = document.createElement('select');
+  careSelect.required = true;
+  careSelect.setAttribute('aria-label', `Cuidado para ${plant.name}`);
+  [
+    ['', 'Seleciona um cuidado'],
+    ['Regar', 'Regar'],
+    ['Adubar', 'Adubar'],
+    ['Podar', 'Podar'],
+    ['Limpar as folhas', 'Limpar as folhas'],
+    ['Pulverizar', 'Pulverizar'],
+    ['Verificar pragas', 'Verificar pragas'],
+    ['Rodar a planta', 'Rodar a planta'],
+    ['Transplantar', 'Transplantar']
+  ].forEach(([value, label]) => {
+    const option = document.createElement('option');
+    option.value = value;
+    option.textContent = label;
+    option.disabled = value === '';
+    option.selected = value === '';
+    careSelect.append(option);
+  });
+  nameLabel.append(careSelect);
 
   const intervalLabel = document.createElement('label');
   intervalLabel.textContent = 'Repetir a cada (dias)';
@@ -257,7 +271,7 @@ function createCareRoutines(plant, card) {
     }
     const newRoutine = {
       id: `routine-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-      name: nameInput.value.trim(),
+      name: careSelect.value,
       intervalDays,
       nextDate: dateInput.value
     };
@@ -362,12 +376,6 @@ function createPlantCard(plant) {
   detailsPanel.id = `plant-details-${plant.id}`;
   detailsPanel.hidden = true;
 
-  const editButton = document.createElement('button');
-  editButton.type = 'button';
-  editButton.className = 'btn-secondary edit-plant-btn';
-  editButton.textContent = 'Editar planta';
-  editButton.addEventListener('click', () => openPlantEditor?.(plant));
-
   const dateLabel = document.createElement('label');
   dateLabel.className = 'plant-date-label';
   const dateInput = document.createElement('input');
@@ -450,7 +458,6 @@ function createPlantCard(plant) {
 
   detailsPanel.append(
     createPlantCareInformation(plant),
-    editButton,
     dateLabel,
     saveDateButton,
     waterButton,
@@ -646,7 +653,12 @@ async function notifyDueWatering(plants) {
     }
   } catch (err) {
     console.error('Erro ao consultar notificações de rega já apresentadas:', err);
-    return;
+    notifiedKeys = [];
+    try {
+      localStorage.removeItem(WATERING_NOTIFICATIONS_KEY);
+    } catch (storageError) {
+      console.error('Erro ao limpar notificações de rega danificadas:', storageError);
+    }
   }
 
   const pendingPlants = duePlants.filter((plant) => (
@@ -777,37 +789,19 @@ export function setupModal() {
   const form = document.getElementById('form-plant');
   const formError = document.getElementById('plant-form-error');
   const nameInput = document.getElementById('plant-name');
-  const title = document.getElementById('plant-form-title');
-  const description = document.getElementById('plant-form-description');
   const submitButton = form?.querySelector('button[type="submit"]');
 
   nameInput?.addEventListener('input', () => nameInput.setCustomValidity(''));
-  const openModal = (plant = null) => {
+  const openModal = () => {
     if (!modal) return;
-    editingPlant = plant;
     form?.reset();
-    document.getElementById('plant-water-interval').value = String(getWaterIntervalDays(plant) ?? 7);
-    document.getElementById('plant-name').value = plant?.name ?? '';
-    document.getElementById('plant-species').value = plant?.species ?? '';
-    document.getElementById('plant-watering-advice').value = plant?.wateringAdvice ?? '';
-    document.getElementById('plant-light').value = plant?.light ?? 'Luz Indireta Forte';
-    document.getElementById('plant-soil').value = plant?.soil ?? '';
-    document.getElementById('plant-care').value = plant?.care ?? '';
-    document.getElementById('plant-pet-note').value = plant?.petNote ?? '';
-    document.getElementById('plant-next-watering').value = plant?.nextWatering ?? '';
-    if (title) title.textContent = plant ? 'Editar planta' : 'Registar Nova Planta';
-    if (description) {
-      description.textContent = plant
-        ? 'Atualiza as informações e os cuidados desta planta.'
-        : 'Adiciona uma planta e guarda as informações essenciais para cuidares dela.';
-    }
-    if (submitButton) submitButton.textContent = plant ? 'Guardar alterações' : 'Guardar Planta';
+    document.getElementById('plant-water-interval').value = '7';
+    document.getElementById('plant-light').value = 'Luz Indireta Forte';
     formError?.replaceChildren();
     modal.showModal();
     nameInput?.focus();
   };
 
-  openPlantEditor = openModal;
   btnOpen?.addEventListener('click', () => openModal());
   heroBtnOpen?.addEventListener('click', () => openModal());
   btnCancel?.addEventListener('click', () => {
@@ -834,7 +828,7 @@ export function setupModal() {
       care: document.getElementById('plant-care').value.trim(),
       petNote: document.getElementById('plant-pet-note').value.trim(),
       nextWatering: document.getElementById('plant-next-watering').value,
-      createdAt: editingPlant?.createdAt ?? new Date().toISOString()
+      createdAt: new Date().toISOString()
     };
 
     nameInput.setCustomValidity(plantData.name ? '' : 'Introduz o nome da planta.');
@@ -845,12 +839,7 @@ export function setupModal() {
 
     if (submitButton) submitButton.disabled = true;
     try {
-      if (editingPlant) {
-        await updatePlant({ ...editingPlant, ...plantData });
-      } else {
-        await addPlant(plantData);
-      }
-      editingPlant = null;
+      await addPlant(plantData);
       form.reset();
       modal?.close();
       await renderUserPlants();

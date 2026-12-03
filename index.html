@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="FloraAura">
-  <meta name="application-version" content="1.0.46">
+  <meta name="application-version" content="1.0.50">
   <link rel="apple-touch-icon" href="./assets/images/icons/icon-192x192.png">
 
   <!-- Estilos -->
@@ -133,27 +133,26 @@
             <div class="home-tool-heading">
               <p class="eyebrow">O meu jardim · desafios</p>
               <h2 id="missions-title">Nível 1 — Jardineiro Iniciante</h2>
-              <p>Completa pequenas missões para ganhar pontos.</p>
+              <p>Completa os desafios para ganhar pontos e subir de nível.</p>
             </div>
-            <p class="missions-points" aria-live="polite"><strong id="missions-points">0</strong><span> / 50 pts</span></p>
+            <div class="missions-score">
+              <p class="missions-points" aria-live="polite">
+                <strong id="missions-points">0</strong>
+                <span> / <span id="missions-level-target">50</span> pts</span>
+              </p>
+              <p class="missions-total-points"><strong id="missions-total-points">0</strong> pts acumulados</p>
+            </div>
           </div>
-          <div class="missions-progress" role="progressbar" aria-label="Progresso das missões" aria-valuemin="0" aria-valuemax="50" aria-valuenow="0" aria-valuetext="0 de 50 pontos">
+          <div class="missions-progress" role="progressbar" aria-label="Progresso do nível" aria-valuemin="0" aria-valuemax="50" aria-valuenow="0" aria-valuetext="0 de 50 pontos">
             <span id="missions-progress-fill"></span>
           </div>
-          <p id="missions-progress-caption" class="missions-progress-caption">Conclui as missões para ganhar pontos</p>
-          <fieldset class="missions-list">
-            <legend>Missões de hoje</legend>
-            <label class="mission-item" for="mission-water">
-              <input id="mission-water" type="checkbox" data-mission-points="20">
-              <span>Regar plantas da varanda</span>
-              <strong>+20 pts</strong>
-            </label>
-            <label class="mission-item" for="mission-flower">
-              <input id="mission-flower" type="checkbox" data-mission-points="30">
-              <span>Fotografar uma flor</span>
-              <strong>+30 pts</strong>
-            </label>
+          <p id="missions-progress-caption" class="missions-progress-caption">Completa os desafios para avançar</p>
+          <div id="missions-level-track" class="missions-level-track" aria-label="Progresso dos níveis"></div>
+          <fieldset id="missions-list" class="missions-list">
+            <legend>Desafios deste nível</legend>
           </fieldset>
+          <p id="missions-status" class="missions-status" role="status" aria-live="polite"></p>
+          <p class="missions-storage-note">O progresso fica guardado neste dispositivo e nesta conta.</p>
         </section>
       </section>
     </section>
@@ -207,7 +206,6 @@
         <p class="eyebrow">Guia de plantas</p>
         <h2 id="catalog-title">Catálogo</h2>
         <p>Encontra uma planta e consulta os cuidados essenciais.</p>
-        <button type="button" id="btn-add-catalog-plant" class="btn-secondary">Adicionar espécie</button>
       </div>
       <label class="search-bar" for="search-input">
         <span aria-hidden="true">⌕</span>
@@ -246,57 +244,6 @@
       </div>
     </section>
   </main>
-
-  <dialog id="modal-catalog-plant" class="app-modal" data-auth-required hidden>
-    <form id="form-catalog-plant" method="dialog">
-      <p class="eyebrow">Catálogo pessoal</p>
-      <h3 id="catalog-form-title">Adicionar planta ao catálogo</h3>
-      <p id="catalog-form-error" class="form-error" role="alert" aria-live="polite"></p>
-
-      <label for="catalog-plant-name">Nome da planta</label>
-      <input type="text" id="catalog-plant-name" required maxlength="80" autocomplete="off">
-
-      <label for="catalog-plant-species">Espécie / variedade</label>
-      <input type="text" id="catalog-plant-species" maxlength="120">
-
-      <label for="catalog-plant-description">Descrição</label>
-      <input type="text" id="catalog-plant-description" required maxlength="240">
-
-      <label for="catalog-plant-light">Luminosidade</label>
-      <input type="text" id="catalog-plant-light" required maxlength="160">
-
-      <label for="catalog-plant-light-category">Categoria de luminosidade</label>
-      <select id="catalog-plant-light-category" required>
-        <option value="shade">Pouca luz</option>
-        <option value="indirect">Luz indireta</option>
-        <option value="bright">Muita luz</option>
-      </select>
-
-      <label for="catalog-plant-water">Rega</label>
-      <input type="text" id="catalog-plant-water" required maxlength="160">
-
-      <label for="catalog-plant-water-category">Frequência de rega</label>
-      <select id="catalog-plant-water-category" required>
-        <option value="low">Pouco frequente</option>
-        <option value="moderate">Moderada</option>
-        <option value="frequent">Mais frequente</option>
-      </select>
-
-      <label for="catalog-plant-soil">Solo / substrato</label>
-      <input type="text" id="catalog-plant-soil" maxlength="240" required>
-
-      <label for="catalog-plant-care">Cuidados</label>
-      <input type="text" id="catalog-plant-care" required maxlength="240">
-
-      <label for="catalog-plant-pet-note">Nota sobre animais de companhia</label>
-      <input type="text" id="catalog-plant-pet-note" maxlength="180">
-
-      <div class="modal-actions">
-        <button type="button" id="btn-cancel-catalog-plant" class="btn-secondary">Cancelar</button>
-        <button type="submit" class="btn-primary">Guardar no catálogo</button>
-      </div>
-    </form>
-  </dialog>
 
   <!-- Modal / Formulário para Registar Nova Planta -->
   <dialog id="modal-add-plant" class="app-modal" data-auth-required hidden>
@@ -343,7 +290,7 @@
 
   <footer class="app-footer" data-auth-required hidden>
     <span class="footer-mark" aria-hidden="true">✿</span>
-    <p>FloraAura <span aria-hidden="true">·</span> v1.0.46 <span aria-hidden="true">·</span> Cultiva um pouco de verde todos os dias.</p>
+    <p>FloraAura <span aria-hidden="true">·</span> v1.0.50 <span aria-hidden="true">·</span> Cultiva um pouco de verde todos os dias.</p>
   </footer>
 
   <!-- JavaScript Modular -->

@@ -2,7 +2,7 @@ const APP_SCOPE_KEY = new URL(self.registration.scope).pathname
   .replace(/^\/|\/$/g, '')
   .replace(/[^a-zA-Z0-9_-]+/g, '_') || 'root';
 const CACHE_PREFIX = `floraura-${APP_SCOPE_KEY}-`;
-const CACHE_NAME = `${CACHE_PREFIX}v1.0.46`;
+const CACHE_NAME = `${CACHE_PREFIX}v1.0.50`;
 const LEGACY_CACHES = [
   'floraura-v1.0.0',
   'floraura-v1.0.1',
@@ -14,12 +14,14 @@ const LEGACY_CACHES = [
   'floraura-v1.0.7',
   'floraura-v1.0.8',
   'floraura-v1.0.9',
-  'floraura-v1.0.10'
+  'floraura-v1.0.10',
+  'floraura-v1.0.47',
+  'floraura-v1.0.48',
+  'floraura-v1.0.49'
 ];
 const appAsset = (path) => new URL(path, self.registration.scope).href;
 const ASSETS_TO_CACHE = [
   'index.html',
-  'pages/login.html',
   'pages/offline.html',
   'assets/css/styles.css',
   'assets/images/logo.svg',
@@ -38,6 +40,7 @@ const ASSETS_TO_CACHE = [
   'assets/js/modules/plant-images.js',
   'assets/js/modules/home-features.js',
   'assets/js/modules/backup.js',
+  'assets/js/modules/api.js',
   'manifest.json',
   'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js',
   'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js',
@@ -49,7 +52,11 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
       console.log('[FloraAura SW] A guardar recursos estáticos no cache...');
-      return cache.addAll(ASSETS_TO_CACHE);
+      return Promise.all(
+        ASSETS_TO_CACHE.map((url) => cache.add(url).catch((error) => {
+          console.warn('[FloraAura SW] Não foi possível guardar no precache:', url, error);
+        }))
+      );
     }).then(() => self.skipWaiting())
   );
 });

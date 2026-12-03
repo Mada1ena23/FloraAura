@@ -609,7 +609,8 @@ select:focus-visible {
 }
 
 .routine-controls input,
-.routine-form input {
+.routine-form input,
+.routine-form select {
   width: 100%;
   min-height: 40px;
   border: 1px solid var(--border-color);
@@ -1504,34 +1505,6 @@ select:focus-visible {
   font-size: 0.88rem;
 }
 
-.catalog-management-details {
-  width: 100%;
-  margin-top: 0.65rem;
-  border-top: 1px solid var(--border-color);
-  padding-top: 0.65rem;
-}
-
-.catalog-management-details > summary {
-  color: var(--text-muted);
-  cursor: pointer;
-  font-size: 0.82rem;
-  font-weight: 650;
-}
-
-.catalog-management {
-  display: grid;
-  width: 100%;
-  gap: 0.5rem;
-  margin-top: 0.65rem;
-}
-
-.catalog-management button {
-  width: 100%;
-  min-height: 40px;
-  padding: 0.45rem 0.7rem;
-  font-size: 0.82rem;
-}
-
 .btn-secondary:disabled,
 .routine-form button:disabled,
 .routine-controls button:disabled {
@@ -2390,8 +2363,13 @@ body {
   font-size: clamp(1.1rem, 2.5vw, 1.45rem);
 }
 
-.missions-points {
+.missions-score {
   flex: 0 0 auto;
+  text-align: right;
+}
+
+.missions-points {
+  margin: 0;
   color: var(--primary-strong);
   font-size: 0.85rem;
   font-weight: 650;
@@ -2399,6 +2377,16 @@ body {
 
 .missions-points strong {
   font-size: 1.5rem;
+}
+
+.missions-total-points {
+  margin: 0.15rem 0 0;
+  color: var(--text-muted);
+  font-size: 0.72rem;
+}
+
+.missions-total-points strong {
+  color: var(--primary-strong);
 }
 
 .missions-progress {
@@ -2423,6 +2411,72 @@ body {
   color: var(--text-muted);
   font-size: 0.75rem;
   text-align: right;
+}
+
+.missions-level-track {
+  display: grid;
+  grid-template-columns: repeat(var(--missions-level-count, 5), minmax(0, 1fr));
+  gap: 0.45rem;
+  margin-top: 0.75rem;
+}
+
+.missions-level-step {
+  position: relative;
+  display: grid;
+  height: 30px;
+  place-items: center;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  background: #f4f7f1;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  font-weight: 800;
+  transition: 180ms ease;
+}
+
+.missions-level-step.is-complete {
+  border-color: #b4caaa;
+  background: #eaf2e6;
+  color: var(--primary-strong);
+}
+
+.missions-level-step.is-current {
+  border-color: var(--primary-strong);
+  background: var(--primary-strong);
+  color: #fff;
+  box-shadow: 0 5px 14px rgba(75, 118, 83, 0.18);
+}
+
+.missions-tool.is-level-complete {
+  animation: mission-level-glow 900ms ease;
+}
+
+@keyframes mission-level-glow {
+  0% { box-shadow: var(--shadow-soft); }
+  45% { box-shadow: 0 0 0 5px rgba(159, 184, 140, 0.28), 0 18px 38px rgba(36, 61, 48, 0.16); }
+  100% { box-shadow: var(--shadow-soft); }
+}
+
+.missions-status {
+  min-height: 0;
+  margin-top: 0;
+  color: var(--primary-strong);
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
+.missions-status:not(:empty) {
+  margin-top: 0.75rem;
+}
+
+.missions-status--error {
+  color: #9b3430;
+}
+
+.missions-storage-note {
+  margin-top: 0.5rem;
+  color: var(--text-muted);
+  font-size: 0.72rem;
 }
 
 .missions-list {
@@ -2489,6 +2543,10 @@ body {
     align-items: flex-start;
   }
 
+  .missions-score {
+    white-space: nowrap;
+  }
+
   .mission-item {
     flex-wrap: wrap;
   }
@@ -2504,7 +2562,8 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   .diagnosis-loading::before,
-  .missions-progress span {
+  .missions-progress span,
+  .missions-tool.is-level-complete {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }

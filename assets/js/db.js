@@ -126,15 +126,25 @@ async function getLocalPlants() {
 }
 
 function readLegacyFavorites() {
-  const stored = localStorage.getItem(FAVORITES_STORAGE_KEY);
-  if (stored === null) return [];
-  return validateFavorites(JSON.parse(stored));
+  try {
+    const stored = localStorage.getItem(FAVORITES_STORAGE_KEY);
+    if (stored === null) return [];
+    return validateFavorites(JSON.parse(stored));
+  } catch (error) {
+    console.warn('Os favoritos antigos estavam danificados e foram ignorados.', error);
+    return [];
+  }
 }
 
 function readLegacyCatalogState() {
-  const stored = localStorage.getItem(CATALOG_STORAGE_KEY);
-  if (stored === null) return EMPTY_CATALOG_STATE;
-  return validateCatalogState(JSON.parse(stored));
+  try {
+    const stored = localStorage.getItem(CATALOG_STORAGE_KEY);
+    if (stored === null) return EMPTY_CATALOG_STATE;
+    return validateCatalogState(JSON.parse(stored));
+  } catch (error) {
+    console.warn('O catálogo antigo estava danificado e foi ignorado.', error);
+    return EMPTY_CATALOG_STATE;
+  }
 }
 
 async function commitOperations(operations) {
@@ -152,9 +162,15 @@ async function commitOperations(operations) {
 }
 
 export async function initializeUserData() {
-  getCurrentUser();
+  const { uid } = getCurrentUser();
   const settingsRef = settingsDocument();
-  const migrationNeeded = localStorage.getItem(MIGRATION_KEY) !== 'complete';
+  const migrationKey = `${MIGRATION_KEY}:${uid}`;
+  let migrationNeeded = true;
+  try {
+    migrationNeeded = localStorage.getItem(migrationKey) !== 'complete';
+  } catch (error) {
+    console.warn('Não foi possível consultar o estado da migração local.', error);
+  }
   const [settingsSnapshot, localPlants] = await Promise.all([
     getDoc(settingsRef),
     migrationNeeded ? getLocalPlants() : Promise.resolve([])
@@ -196,7 +212,11 @@ export async function initializeUserData() {
       })
       .filter(Boolean);
     await commitOperations(migrationOperations);
-    localStorage.setItem(MIGRATION_KEY, 'complete');
+    try {
+      localStorage.setItem(migrationKey, 'complete');
+    } catch (error) {
+      console.warn('Não foi possível guardar o estado da migração local.', error);
+    }
   }
 }
 
@@ -274,7 +294,18 @@ export async function exportGardenBackup() {
     getFavoriteSpecies(),
     getCatalogState()
   ]);
-  const wateringNotifications = JSON.parse(localStorage.getItem(WATERING_NOTIFICATIONS_KEY) ?? '[]');
+  let wateringNotifications = [];
+  try {
+    const stored = localStorage.getItem(WATERING_NOTIFICATIONS_KEY);
+    const parsed = stored === null ? [] : JSON.parse(stored);
+    if (Array.isArray(parsed) && parsed.every((key) => typeof key === 'string')) {
+      wateringNotifications = parsed;
+    } else {
+      throw new Error('Formato inválido');
+    }
+  } catch (error) {
+    console.warn('Os lembretes locais estavam danificados e não foram incluídos na cópia.', error);
+  }
 
   return {
     format: BACKUP_FORMAT,
@@ -346,14 +377,18 @@ export async function importGardenBackup(backup) {
     })),
     ...existingPlants.docs
       .filter((plant) => !incomingIds.has(plant.id))
-      .map((plant) => ({ type: 'delete', reference: plant.ref }))
+      .map((plant) => ({ type: 'delete', reference: plant.ref })),
+    {
+      type: 'set',
+      reference: settingsDocument(),
+      data: {
+        favorites: [...new Set(backup.favorites)],
+        catalogState: backup.catalogState
+      }
+    }
   ];
 
   await commitOperations(operations);
-  await setDoc(settingsDocument(), {
-    favorites: [...new Set(backup.favorites)],
-    catalogState: backup.catalogState
-  }, { merge: true });
 
   const notificationValue = JSON.stringify(backup.wateringNotifications ?? []);
   const previousNotificationValue = localStorage.getItem(WATERING_NOTIFICATIONS_KEY);

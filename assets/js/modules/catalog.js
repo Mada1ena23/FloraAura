@@ -2,7 +2,6 @@ import {
   addPlant,
   getCatalogState,
   getFavoriteSpecies,
-  saveCatalogState,
   toggleFavoriteSpecies
 } from '../db.js';
 import { PLANT_CATALOG } from './catalog-data.js';
@@ -54,50 +53,6 @@ function getCatalogPlants() {
   return [...plantsById.values()].filter((plant) => !hiddenCatalogIds.has(plant.id));
 }
 
-function openCatalogForm(plant = null) {
-  const modal = document.getElementById('modal-catalog-plant');
-  const form = document.getElementById('form-catalog-plant');
-  const title = document.getElementById('catalog-form-title');
-  const error = document.getElementById('catalog-form-error');
-  if (!modal || !form || !title || !error) return;
-
-  form.dataset.plantId = plant?.id ?? '';
-  title.textContent = plant ? 'Editar planta do catálogo' : 'Adicionar planta ao catálogo';
-  error.textContent = '';
-  document.getElementById('catalog-plant-name').value = plant?.name ?? '';
-  document.getElementById('catalog-plant-species').value = plant?.species ?? '';
-  document.getElementById('catalog-plant-description').value = plant?.description ?? '';
-  document.getElementById('catalog-plant-light').value = plant?.light ?? '';
-  document.getElementById('catalog-plant-light-category').value = plant?.lightCategory ?? 'indirect';
-  document.getElementById('catalog-plant-water').value = plant?.water ?? '';
-  document.getElementById('catalog-plant-water-category').value = plant?.waterCategory ?? 'moderate';
-  document.getElementById('catalog-plant-soil').value = plant?.soil ?? '';
-  document.getElementById('catalog-plant-care').value = plant?.care ?? '';
-  document.getElementById('catalog-plant-pet-note').value = plant?.petNote ?? '';
-  modal.showModal();
-}
-
-function createCatalogManagement(plant) {
-  const details = document.createElement('details');
-  details.className = 'catalog-management-details';
-
-  const summary = document.createElement('summary');
-  summary.textContent = 'Gerir espécie';
-
-  const actions = document.createElement('div');
-  actions.className = 'catalog-management';
-
-  const editButton = document.createElement('button');
-  editButton.type = 'button';
-  editButton.className = 'btn-secondary';
-  editButton.textContent = 'Editar no catálogo';
-  editButton.addEventListener('click', () => openCatalogForm(plant));
-
-  actions.append(editButton);
-  details.append(summary, actions);
-  return details;
-}
-
 function createCatalogCard(plant, favorites) {
   const card = document.createElement('article');
   card.className = 'catalog-card';
@@ -133,7 +88,7 @@ function createCatalogCard(plant, favorites) {
   const care = document.createElement('details');
   care.className = 'care-details';
   const summary = document.createElement('summary');
-  summary.textContent = 'Ver cuidados e segurança';
+  summary.textContent = 'Ver cuidados';
   const careList = document.createElement('dl');
   careList.className = 'care-list';
 
@@ -183,7 +138,7 @@ function createCatalogCard(plant, favorites) {
     }
   });
 
-  content.append(heading, species, description, care, addButton, createCatalogManagement(plant));
+  content.append(heading, species, description, care, addButton);
   card.append(artwork, content);
   return card;
 }
@@ -245,53 +200,6 @@ export async function setupCatalog() {
     console.error('Erro ao carregar catálogo pessoal:', err);
     announceCatalogMessage('Não foi possível carregar o catálogo pessoal guardado.');
   }
-
-  document.getElementById('btn-add-catalog-plant')?.addEventListener('click', () => openCatalogForm());
-  document.getElementById('btn-cancel-catalog-plant')?.addEventListener('click', () => {
-    document.getElementById('modal-catalog-plant')?.close();
-  });
-  document.getElementById('form-catalog-plant')?.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    const form = event.currentTarget;
-    const formError = document.getElementById('catalog-form-error');
-    const plantId = form.dataset.plantId;
-    const existingPlant = getCatalogPlants().find((plant) => plant.id === plantId);
-    const plant = {
-      id: plantId || `user-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-      name: document.getElementById('catalog-plant-name').value.trim(),
-      species: document.getElementById('catalog-plant-species').value.trim() || 'Por identificar',
-      description: document.getElementById('catalog-plant-description').value.trim(),
-      light: document.getElementById('catalog-plant-light').value.trim(),
-      lightCategory: document.getElementById('catalog-plant-light-category').value,
-      water: document.getElementById('catalog-plant-water').value.trim(),
-      waterCategory: document.getElementById('catalog-plant-water-category').value,
-      soil: document.getElementById('catalog-plant-soil').value.trim(),
-      care: document.getElementById('catalog-plant-care').value.trim(),
-      petNote: document.getElementById('catalog-plant-pet-note').value.trim() || 'Sem informação sobre segurança para animais.'
-    };
-
-    const previousOverrides = catalogOverrides;
-    const previousHiddenIds = hiddenCatalogIds;
-    try {
-      catalogOverrides = [...catalogOverrides];
-      hiddenCatalogIds = new Set(hiddenCatalogIds);
-      hiddenCatalogIds.delete(plant.id);
-      catalogOverrides = catalogOverrides.filter((item) => item.id !== plant.id);
-      catalogOverrides.push(plant);
-      await saveCatalogState({
-        plants: catalogOverrides,
-        hiddenIds: [...hiddenCatalogIds]
-      });
-      document.getElementById('modal-catalog-plant')?.close();
-      renderCatalog();
-      announceCatalogMessage(existingPlant ? `${plant.name} foi atualizada.` : `${plant.name} foi adicionada ao catálogo.`);
-    } catch (err) {
-      console.error('Erro ao guardar planta no catálogo:', err);
-      catalogOverrides = previousOverrides;
-      hiddenCatalogIds = previousHiddenIds;
-      if (formError) formError.textContent = 'Não foi possível guardar a planta. Verifica o espaço disponível e tenta novamente.';
-    }
-  });
 
   document.getElementById('search-input')?.addEventListener('input', renderCatalog);
   ['light-filter', 'water-filter', 'favorites-filter'].forEach((id) => {

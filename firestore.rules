@@ -3,11 +3,32 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     match /users/{userId}/plants/{plantId} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
+      allow read: if request.auth != null && request.auth.uid == userId;
+      allow create, update: if request.auth != null
+        && request.auth.uid == userId
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 80
+        && request.resource.data.keys().hasOnly([
+          'id', 'name', 'species', 'waterIntervalDays', 'wateringAdvice',
+          'light', 'soil', 'care', 'petNote', 'nextWatering',
+          'lastWatered', 'createdAt'
+        ]);
+      allow delete: if request.auth != null && request.auth.uid == userId;
     }
 
     match /users/{userId}/settings/app {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
+      allow read: if request.auth != null && request.auth.uid == userId;
+      allow create, update: if request.auth != null
+        && request.auth.uid == userId
+        && (
+          !request.resource.data.keys().hasAny(['favorites'])
+          || request.resource.data.favorites is list
+        )
+        && (
+          !request.resource.data.keys().hasAny(['catalogState'])
+          || request.resource.data.catalogState is map
+        );
     }
   }
 }
